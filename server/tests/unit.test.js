@@ -7,6 +7,7 @@ import { chunkText } from '../src/services/ingestion/chunk.js';
 import { extractText } from '../src/services/ingestion/extractText.js';
 import { rank } from '../src/services/retrieval/retrieve.js';
 import { answerQuestion, systemPrompt, SUPPORT } from '../src/services/chat/answer.js';
+import { styleSamples } from '../src/services/chat/style.js';
 import { createGemini } from '../src/services/ai/gemini.js';
 import { makePdf } from './helpers.js';
 
@@ -92,6 +93,24 @@ test('small talk works without sources, and Hinglish gets a Hinglish fallback', 
     ai: fakeAi('{"type":"unknown","reply":"","citations":[]}'),
   });
   assert.match(miss.content, /nahi mila/);
+});
+
+test('style samples find unique messages from the memorial person', () => {
+  const chat = {
+    text: [
+      '[12/05/23, 9:41:02 PM] Meera: Arre yaar!',
+      '12/05/23, 9:42 pm - Meera: Kya haal hai?',
+      'Meera: Chalo kal milte hain',
+      'Rahul: Main ghar aa raha hoon',
+      '[12/05/23, 9:43 PM] Meera: <Media omitted>',
+      'Meera: Arre yaar!',
+    ].join('\n'),
+  };
+  assert.deepEqual(
+    styleSamples([chat], { displayName: 'Meera Rao', simulatedName: 'Nani' }),
+    ['Arre yaar!', 'Kya haal hai?', 'Chalo kal milte hain'],
+  );
+  assert.deepEqual(styleSamples([chat], { displayName: '' }), []);
 });
 
 test('the prompt tells the model to stay an honest AI and use only evidence', () => {
